@@ -36,9 +36,9 @@ export default function Footer() {
               Contact
             </div>
             <ul className="mt-3 space-y-2 text-sm">
-              <li>Akash</li>
-              <li>akbaum@mail.uni-paderborn.de</li>
-              <li>Made in Paderborn, Germany</li>
+              <li>John Doe</li>
+              <li>johndoe@email.com</li>
+              <li>Made in NIT, Kurukshetra</li>
             </ul>
           </div>
         </div>
