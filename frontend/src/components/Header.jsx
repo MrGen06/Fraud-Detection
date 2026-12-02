@@ -24,7 +24,7 @@ export default function Header() {
             Model online
           </span>
           <a
-            href="https://github.com/Akash-bu/Fraud-Detection-using-Knowledge-Graphs"
+            href="https://github.com/MrGen06/Fraud-Detection"
             target="_blank"
             rel="noreferrer"
             className="btn-ghost"
