@@ -1,0 +1,48 @@
+@'
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Research, reports and backups
+experiments/
+reports/
+backup_*/
+
+# Data: allow only approved model artifacts
+data/*
+!data/
+!data/model.pt
+!data/train_meta.json
+!data/eval_results.json
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+'@ | Set-Content -Path .gitignore -Encoding utf8

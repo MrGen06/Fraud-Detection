@@ -1,0 +1,187 @@
+{
+  "name": "FraudGraph Knowledge Graph",
+  "id": "fraudgraph-perspective-v1",
+  "version": "2.10.0",
+  "categories": [
+    {
+      "id": "cat-transaction",
+      "name": "Transaction",
+      "labels": ["Transaction"],
+      "color": "#4C8EDA",
+      "size": 1,
+      "captions": [
+        {
+          "type": "property",
+          "value": "TransactionID",
+          "prefix": "TXN #"
+        },
+        {
+          "type": "property",
+          "value": "TransactionAmt",
+          "prefix": "$"
+        }
+      ],
+      "properties": [
+        {"name": "TransactionID", "exclude": false, "dataType": "number"},
+        {"name": "isFraud", "exclude": false, "dataType": "boolean"},
+        {"name": "TransactionAmt", "exclude": false, "dataType": "number"},
+        {"name": "TransactionDT", "exclude": false, "dataType": "number"},
+        {"name": "ProductCD", "exclude": false, "dataType": "string"},
+        {"name": "card1", "exclude": false, "dataType": "number"},
+        {"name": "addr1", "exclude": false, "dataType": "number"}
+      ],
+      "styleRules": [
+        {
+          "propertyKey": "isFraud",
+          "condition": "=",
+          "value": true,
+          "color": "#E53935",
+          "size": 1.6,
+          "hasIcon": false
+        }
+      ]
+    },
+    {
+      "id": "cat-device",
+      "name": "Device",
+      "labels": ["Device"],
+      "color": "#8E24AA",
+      "size": 1.3,
+      "captions": [
+        {
+          "type": "property",
+          "value": "DeviceInfo"
+        },
+        {
+          "type": "property",
+          "value": "DeviceType"
+        }
+      ],
+      "properties": [
+        {"name": "DeviceInfo", "exclude": false, "dataType": "string"},
+        {"name": "DeviceType", "exclude": false, "dataType": "string"}
+      ]
+    },
+    {
+      "id": "cat-card",
+      "name": "Card",
+      "labels": ["Card"],
+      "color": "#FB8C00",
+      "size": 1.3,
+      "captions": [
+        {
+          "type": "property",
+          "value": "card1",
+          "prefix": "Card "
+        },
+        {
+          "type": "property",
+          "value": "card4"
+        }
+      ],
+      "properties": [
+        {"name": "card1", "exclude": false, "dataType": "string"},
+        {"name": "card4", "exclude": false, "dataType": "string"},
+        {"name": "card6", "exclude": false, "dataType": "string"}
+      ]
+    },
+    {
+      "id": "cat-address",
+      "name": "Address",
+      "labels": ["Address"],
+      "color": "#00897B",
+      "size": 1.2,
+      "captions": [
+        {
+          "type": "property",
+          "value": "addr1",
+          "prefix": "Addr "
+        }
+      ],
+      "properties": [
+        {"name": "addr1", "exclude": false, "dataType": "string"}
+      ]
+    },
+    {
+      "id": "cat-email",
+      "name": "EmailDomain",
+      "labels": ["EmailDomain"],
+      "color": "#43A047",
+      "size": 1.2,
+      "captions": [
+        {
+          "type": "property",
+          "value": "domain"
+        }
+      ],
+      "properties": [
+        {"name": "domain", "exclude": false, "dataType": "string"}
+      ]
+    }
+  ],
+  "relationshipTypes": [
+    {"id": "HAS_DEVICE", "name": "HAS_DEVICE", "color": "#8E24AA", "properties": []},
+    {"id": "USED_CARD", "name": "USED_CARD", "color": "#FB8C00", "properties": []},
+    {"id": "BILLED_TO", "name": "BILLED_TO", "color": "#00897B", "properties": []},
+    {"id": "SENT_FROM", "name": "SENT_FROM", "color": "#43A047", "properties": []}
+  ],
+  "templates": [
+    {
+      "id": "sp-schema-sample",
+      "name": "Show complete schema sample",
+      "description": "Loads a bounded subgraph showing all 5 node labels (Transaction, Device, Card, Address, EmailDomain) and all 4 relationship types.",
+      "cypher": "MATCH (t:Transaction)-[:HAS_DEVICE]->(d:Device), (t)-[:USED_CARD]->(c:Card), (t)-[:BILLED_TO]->(a:Address), (t)-[:SENT_FROM]->(e:EmailDomain) WITH t, d, c, a, e LIMIT 25 MATCH p=(t)-[r]->(n) RETURN p",
+      "params": [],
+      "hasCypher": true
+    },
+    {
+      "id": "sp-top-frauds",
+      "name": "Show fraud transactions and connected entities",
+      "description": "Loads 40 confirmed fraud transactions (isFraud = true) and their connected Device, Card, Address, and EmailDomain nodes.",
+      "cypher": "MATCH (t:Transaction {isFraud: true}) WITH t ORDER BY t.TransactionAmt DESC LIMIT 40 MATCH p=(t)-[r]->(e) RETURN p",
+      "params": [],
+      "hasCypher": true
+    },
+    {
+      "id": "sp-high-risk-devices",
+      "name": "Show high-risk devices",
+      "description": "Finds devices with at least 3 fraudulent transactions and expands their fraud transactions.",
+      "cypher": "MATCH (t:Transaction {isFraud: true})-[:HAS_DEVICE]->(d:Device) WITH d, count(t) AS frauds WHERE frauds >= 3 ORDER BY frauds DESC LIMIT 10 MATCH p=(t2:Transaction)-[:HAS_DEVICE]->(d) RETURN p LIMIT 150",
+      "params": [],
+      "hasCypher": true
+    },
+    {
+      "id": "sp-inspect-txn",
+      "name": "Inspect transaction $txnId",
+      "description": "Shows a transaction, its connected entities, and 2-hop peer transactions.",
+      "cypher": "MATCH p=(t:Transaction {TransactionID: toInteger($txnId)})-[*1..2]-(n) RETURN p LIMIT 120",
+      "params": [
+        {"name": "txnId", "dataType": "number", "suggestionsCypher": "MATCH (t:Transaction {isFraud: true}) RETURN t.TransactionID LIMIT 25"}
+      ],
+      "hasCypher": true
+    },
+    {
+      "id": "sp-investigate-device",
+      "name": "Investigate device $deviceInfo",
+      "description": "Shows all transactions and shared cards/addresses/emails linked to a specific device.",
+      "cypher": "MATCH (d:Device {DeviceInfo: $deviceInfo})<-[:HAS_DEVICE]-(t:Transaction) WITH d, t LIMIT 60 OPTIONAL MATCH p1=(t)-[:HAS_DEVICE]->(d) OPTIONAL MATCH p2=(t)-[:USED_CARD]->(:Card) OPTIONAL MATCH p3=(t)-[:SENT_FROM]->(:EmailDomain) RETURN p1, p2, p3",
+      "params": [
+        {"name": "deviceInfo", "dataType": "string", "suggestionsCypher": "MATCH (d:Device) RETURN d.DeviceInfo ORDER BY d.DeviceInfo LIMIT 50"}
+      ],
+      "hasCypher": true
+    },
+    {
+      "id": "sp-investigate-card",
+      "name": "Investigate card $card1",
+      "description": "Shows transactions and connected entities for a specific Card ID.",
+      "cypher": "MATCH (c:Card {card1: toString($card1)})<-[:USED_CARD]-(t:Transaction) WITH c, t LIMIT 60 OPTIONAL MATCH p1=(t)-[:USED_CARD]->(c) OPTIONAL MATCH p2=(t)-[:HAS_DEVICE]->(:Device) OPTIONAL MATCH p3=(t)-[:BILLED_TO]->(:Address) RETURN p1, p2, p3",
+      "params": [
+        {"name": "card1", "dataType": "string", "suggestionsCypher": "MATCH (c:Card) RETURN c.card1 LIMIT 50"}
+      ],
+      "hasCypher": true
+    }
+  ],
+  "hideUncategorisedData": false,
+  "parentLabels": [],
+  "sceneActions": []
+}

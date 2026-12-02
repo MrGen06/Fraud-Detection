@@ -1,0 +1,13 @@
+{
+  "num_features": 25,
+  "hidden_channels": 64,
+  "out_channels": 2,
+  "best_val_auc_pr": 0.212777,
+  "decision_threshold": 0.805,
+  "train_size": 28000,
+  "val_size": 4000,
+  "test_size": 8000,
+  "total_nodes": 45945,
+  "total_edges": 234324,
+  "feature_dim": 25
+}
