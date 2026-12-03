@@ -1,13 +1,18 @@
 {
-  "num_features": 25,
+  "num_features": 104,
   "hidden_channels": 64,
   "out_channels": 2,
-  "best_val_auc_pr": 0.212777,
-  "decision_threshold": 0.805,
+  "dropout": 0.3,
+  "lr": 0.01,
+  "weight_decay": 0.0005,
+  "pos_weight": 6.0,
+  "seed": 42,
+  "best_val_auc_pr": 0.475899,
+  "decision_threshold": 0.425,
   "train_size": 28000,
   "val_size": 4000,
   "test_size": 8000,
   "total_nodes": 45945,
   "total_edges": 234324,
-  "feature_dim": 25
+  "feature_dim": 104
 }

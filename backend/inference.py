@@ -160,7 +160,10 @@ class Engine:
     def load(cls) -> "Engine":
         data, num_feat, context = build_graph(df_path=DF_PATH, save=False, return_context=True)
 
-        model = GNN(in_channels=num_feat, hidden_channels=64, out_channels=2)
+        meta = json.loads(META_PATH.read_text()) if META_PATH.exists() else {}
+        hidden_ch = int(meta.get("hidden_channels", 64))
+        dropout = float(meta.get("dropout", 0.3))
+        model = GNN(in_channels=num_feat, hidden_channels=hidden_ch, out_channels=2, dropout=dropout)
         model.load_state_dict(torch.load(MODEL_PATH, weights_only=True, map_location="cpu"))
         model.eval()
 
@@ -245,8 +248,101 @@ class Engine:
         return None
 
     def _build_feature_row(self, req: TransactionRequest, lookups: dict) -> np.ndarray:
-        """Construct the feature vector exactly as build_graph does, in the
-        same column order. Uses numpy arrays to suppress sklearn warnings."""
+        """Construct the feature vector in the exact column order as build_graph."""
+        extra = self.context.get("extra_state")
+        if extra is not None:
+            scaler = self.context["scaler"]
+            medians = extra["medians"]
+            num_names = extra["numeric_feature_names"]
+            bin_names = extra["binary_feature_names"]
+            ohe = extra["ohe"]
+
+            amt = float(req.amount)
+            ts = float(extra.get("max_timestamp", self.median_timestamp))
+            prod = req.product or "unknown"
+            prod_mean = extra["prod_amt_means"].get(prod, extra["global_amt_mean"])
+            hour = (ts % 86400.0) / 3600.0
+
+            card_key = str(req.card).strip() if req.card else None
+            dev_key = str(req.device).strip() if req.device else None
+            card_cnt = float(lookups["card"][0])
+            dev_cnt = float(lookups["device"][0])
+            addr_cnt = float(lookups["address"][0])
+            email_cnt = float(lookups["email_domain"][0])
+
+            c_mean, c_std = extra["card_amt_stats"].get(card_key, (extra["global_amt_mean"], 0.0)) if card_key else (extra["global_amt_mean"], 0.0)
+            amt_ratio_card = float(np.clip(amt / (c_mean + 1e-6), 0.0, 50.0))
+            amt_z_card = float(np.clip((amt - c_mean) / (c_std + 1e-6), -10.0, 10.0)) if (card_cnt >= 2 and c_std > 0) else 0.0
+
+            g_rate = float(extra["global_fraud_rate"])
+            rate_lookups = extra["entity_rate_lookups"]
+
+            def _rate(ename: str, val: Optional[str]) -> float:
+                if not val:
+                    return g_rate
+                lk = rate_lookups[ename]
+                for cand in (str(val), f"{val}.0"):
+                    if cand in lk:
+                        return float(lk[cand])
+                return g_rate
+
+            raw_num = dict(medians)
+            raw_num.update({
+                "amount_log1p": float(np.log1p(max(0.0, amt))),
+                "amount_norm_raw": amt,
+                "amt_decimal_cents": float(amt - np.floor(amt)),
+                "timestamp_norm_raw": ts,
+                "amt_to_product_ratio": float(np.clip(amt / (prod_mean + 1e-6), 0.0, 50.0)),
+                "R_emaildomain_freq": float(np.log1p(extra["r_email_freq"].get("__MISSING__", 0.0))),
+                "hour_sin": float(np.sin(2.0 * np.pi * hour / 24.0)),
+                "hour_cos": float(np.cos(2.0 * np.pi * hour / 24.0)),
+                "card_prior_txn_count_log1p": float(np.log1p(card_cnt)),
+                "card_txn_count_24h_log1p": 0.0,
+                "card_txn_count_7d_log1p": 0.0,
+                "amt_to_card_mean_ratio": amt_ratio_card,
+                "amt_to_card_zscore": amt_z_card,
+                "device_prior_txn_count_log1p": float(np.log1p(dev_cnt)),
+                "addr_prior_txn_count_log1p": float(np.log1p(addr_cnt)),
+                "email_prior_txn_count_log1p": float(np.log1p(email_cnt)),
+                "card_prior_unique_devices_log1p": float(np.log1p(extra["card_uniq_devs"].get(card_key, 0))) if card_key else 0.0,
+                "device_prior_unique_cards_log1p": float(np.log1p(extra["dev_uniq_cards"].get(dev_key, 0))) if dev_key else 0.0,
+                "card_fraud_rate_smooth": _rate("card", req.card),
+                "address_fraud_rate_smooth": _rate("address", req.address),
+                "device_fraud_rate_smooth": _rate("device", req.device),
+                "email_domain_fraud_rate_smooth": _rate("email_domain", req.email_domain),
+            })
+
+            num_arr = np.array([raw_num[c] for c in num_names], dtype=np.float64).reshape(1, -1)
+            num_scaled = scaler.transform(num_arr).ravel()
+
+            raw_bin = {
+                "is_round_amount": 1.0 if (amt - np.floor(amt)) == 0 else 0.0,
+                "has_identity_record": 1.0 if req.device else 0.0,
+                "has_r_emaildomain": 0.0,
+                "email_domains_match": 0.0,
+                "card2_isna": 0.0,
+                "dist1_isna": 1.0,
+                "is_first_card_txn": 1.0 if card_cnt == 0 else 0.0,
+                "is_new_device_for_card": 1.0 if (req.device and card_cnt == 0) else 0.0,
+                "D4_isna": 1.0,
+                "D8_isna": 1.0,
+                "D10_isna": 1.0,
+                "D15_isna": 1.0,
+            }
+            bin_arr = np.array([raw_bin[c] for c in bin_names], dtype=np.float64)
+
+            cat_df = pd.DataFrame([{
+                "prod": req.product or "unknown",
+                "net": req.card_network or "unknown",
+                "ctype": req.card_type or "unknown",
+                "DeviceType": "__MISSING__",
+                "M4": "__MISSING__",
+                "M5": "__MISSING__",
+                "M6": "__MISSING__",
+            }])
+            cat_arr = ohe.transform(cat_df).ravel()
+            return np.concatenate([num_scaled, bin_arr, cat_arr]).astype(np.float32)
+
         feature_cols = self.context["feature_cols"]
         scaler       = self.context["scaler"]
 

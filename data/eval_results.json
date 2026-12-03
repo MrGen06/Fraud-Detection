@@ -1,26 +1,42 @@
 {
-  "roc_auc": 0.772787,
-  "auc_pr": 0.160192,
-  "precision": 0.232727,
-  "recall": 0.228571,
-  "f1": 0.230631,
+  "roc_auc": 0.876885,
+  "auc_pr": 0.530712,
+  "precision": 0.420455,
+  "recall": 0.528571,
+  "f1": 0.468354,
   "confusion_matrix": [
     [
-      7509,
-      211
+      7516,
+      204
     ],
     [
-      216,
-      64
+      132,
+      148
     ]
   ],
-  "threshold": 0.805,
+  "threshold": 0.425,
+  "metrics_at_0_40": {
+    "threshold": 0.4,
+    "precision": 0.408,
+    "recall": 0.546429,
+    "f1": 0.467176,
+    "confusion_matrix": [
+      [
+        7498,
+        222
+      ],
+      [
+        127,
+        153
+      ]
+    ]
+  },
   "test_size": 8000,
   "test_fraud_count": 280,
   "test_fraud_pct": 3.5,
   "train_size": 28000,
   "val_size": 4000,
-  "num_features": 25,
+  "num_features": 104,
   "total_nodes": 45945,
   "total_edges": 234324
 }

@@ -47,7 +47,9 @@ def main():
     if num_feat_meta != num_feat:
         print(f"WARNING: graph has {num_feat} features, meta says {num_feat_meta} — using graph value.")
 
-    model = GNN(in_channels=num_feat, hidden_channels=64, out_channels=2)
+    hidden_ch = int(meta.get("hidden_channels", 64))
+    dropout = float(meta.get("dropout", 0.3))
+    model = GNN(in_channels=num_feat, hidden_channels=hidden_ch, out_channels=2, dropout=dropout)
     model.load_state_dict(torch.load(MODEL_PATH, weights_only=True, map_location="cpu"))
     model.eval()
 
@@ -97,6 +99,17 @@ def main():
     train_size = meta.get("train_size", int(data.train_mask.sum().item()))
     val_size   = meta.get("val_size",   int(data.val_mask.sum().item()))
 
+    y_pred_04 = (y_score >= 0.40).astype(int)
+    prec_04 = precision_score(y_true, y_pred_04, zero_division=0)
+    rec_04  = recall_score(y_true, y_pred_04, zero_division=0)
+    f1_04   = f1_score(y_true, y_pred_04, zero_division=0)
+    cm_04   = confusion_matrix(y_true, y_pred_04).tolist()
+
+    print("\n" + "=" * 60)
+    print("COMPARISON AT THRESHOLD 0.40")
+    print("=" * 60)
+    print(f"  Precision: {prec_04:.4f} | Recall: {rec_04:.4f} | F1: {f1_04:.4f} | CM: {cm_04}")
+
     results = {
         "roc_auc":           round(float(roc_auc), 6),
         "auc_pr":            round(float(auc_pr), 6),
@@ -105,6 +118,13 @@ def main():
         "f1":                round(float(f1), 6),
         "confusion_matrix":  cm,
         "threshold":         float(threshold),
+        "metrics_at_0_40": {
+            "threshold": 0.40,
+            "precision": round(float(prec_04), 6),
+            "recall":    round(float(rec_04), 6),
+            "f1":        round(float(f1_04), 6),
+            "confusion_matrix": cm_04,
+        },
         "test_size":         test_total,
         "test_fraud_count":  fraud_count,
         "test_fraud_pct":    fraud_pct,
