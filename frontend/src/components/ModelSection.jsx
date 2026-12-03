@@ -1,10 +1,10 @@
 export default function ModelSection() {
   const layers = [
-    { n: '①', t: 'Ingestion', d: 'IEEE-CIS transactions + identity tables joined and cleaned.' },
+    { n: '①', t: 'Ingestion', d: 'IEEE-CIS transactions + identity tables joined (40K stratified sample).' },
     { n: '②', t: 'Knowledge graph', d: 'Neo4j Aura models Transactions linked to Devices, Cards, Addresses, Email Domains.' },
-    { n: '③', t: 'Feature engineering', d: '23 features: amount, time, one-hot product/network/type, and per-entity history (txn count + fraud rate).' },
-    { n: '④', t: 'GraphSAGE', d: '2-layer GNN, 64 hidden units. Each node aggregates messages from its 1- and 2-hop graph neighborhood.' },
-    { n: '⑤', t: 'Calibration', d: 'Threshold 0.40 picked from a precision-recall sweep on the validation set.' },
+    { n: '③', t: 'Feature engineering', d: '104 leakage-safe features: amount/time, C/D/V & identity signals, causal velocity & ratios, Bayesian entity fraud rates, and one-hot categoricals.' },
+    { n: '④', t: 'GraphSAGE', d: '2-layer GNN, 64 hidden units with LayerNorm & 0.3 dropout. Aggregates messages from 1- and 2-hop graph neighborhoods.' },
+    { n: '⑤', t: 'Calibration', d: 'Threshold 0.425 picked from a precision-recall sweep on the validation set.' },
   ]
   const rels = [
     { name: 'HAS_DEVICE', target: 'Device' },
@@ -32,8 +32,8 @@ export default function ModelSection() {
             <div className="mt-8 grid grid-cols-2 gap-4">
               <Stat label="Entity types" value="5" />
               <Stat label="Relationship types" value="4" />
-              <Stat label="Training nodes" value="128K" />
-              <Stat label="Training edges" value="949K" />
+              <Stat label="Graph nodes" value="45.9K" />
+              <Stat label="Graph edges" value="234K" />
             </div>
           </div>
 

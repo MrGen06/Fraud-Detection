@@ -17,8 +17,8 @@ export default function Footer() {
             </div>
             <ul className="mt-3 space-y-2 text-sm">
               <li>Architecture · GraphSAGE (2-layer, 64 hidden)</li>
-              <li>Features · 23 per node, 4 edge types</li>
-              <li>Validation · AUC-PR 0.53, ROC-AUC 0.88</li>
+              <li>Features · 104 per node, 4 edge types</li>
+              <li>Test eval · AUC-PR 0.53, ROC-AUC 0.88</li>
             </ul>
           </div>
           <div>
